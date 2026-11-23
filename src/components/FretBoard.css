@@ -68,9 +68,6 @@
   justify-content: center;
 }
 
-.fret-board .extension {
-  background-color: var(--extension-color);
-}
 
 .fret-board .tone {
   background-color: var(--tone-color);
@@ -80,22 +77,22 @@
   background-color: var(--color-tone-color);
 }
 
-.fret-board .bass {
-  background-color: var(--bass-color);
+
+.fret-board .extension {
+  background-color: var(--extension-color);
 }
 
 .fret-board .root {
   background-color: var(--root-color);
 }
 
-.fret-board .tone.bass {
-  background-color: var(--tone-color);
-  outline: 2px solid var(--bass-color);
+.fret-board .bass {
+  background-color: var(--bass-color);
 }
 
-.fret-board .root.bass {
-  background-color: var(--root-color);
-  outline: 2px solid var(--bass-color);
+.fret-board .tone.extension {
+  background-color: var(--tone-color);
+  outline: 2px solid var(--extension-color);
 }
 
 .fret-board .color-tone.bass {
@@ -106,6 +103,28 @@
 .fret-board .extension.bass {
   background-color: var(--extension-color);
   outline: 2px solid var(--bass-color);
+}
+
+.fret-board .importance-medium, .fret-board .importance-low {
+  position: relative;
+  opacity: 0.95;
+}
+
+.fret-board .importance-medium::after, .fret-board .importance-low::after {
+  position: absolute;
+  content: '';
+  border-radius: 50%;
+  width: 31px;
+  height: 31px;
+  background-color: var(--fret-color);
+}
+
+.fret-board .importance-medium::after {
+  opacity: 0.6;
+}
+
+.fret-board .importance-low::after {
+  opacity: 0.9;
 }
 
 .fret-board .open-string {

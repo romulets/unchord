@@ -59,6 +59,7 @@ interface Interval {
   quality: IntervalQuality
 }
 
+type NoteImportance = "high" | "medium" | "low";
 export interface RelativeNote {
   spelledNote: string,
   pitchClass: number,
@@ -67,6 +68,7 @@ export interface RelativeNote {
   role?: string,
   extension?: boolean,
   colorTone?: boolean,
+  importance: NoteImportance,
 }
 interface ScaleRelativeNote extends RelativeNote {
   degree: number,
@@ -258,6 +260,7 @@ export default class Chord {
       tone,
       colorTone: !tone,
       role,
+      importance: "high" // it might be de-prioritize later
     }
   }
 
@@ -284,7 +287,8 @@ export default class Chord {
       pitchClass,
       spelledNote,
       intervalFromRoot,
-      tone: spelledNote === root.spelledNote
+      tone: spelledNote === root.spelledNote,
+      importance: "high" // it might be de-prioritize later
     };
   }
 
@@ -308,7 +312,8 @@ export default class Chord {
         pitchClass,
         spelledNote,
         intervalFromRoot,
-        tone: this.isTone(degree)
+        tone: this.isTone(degree),
+        importance: "high" // it might be de-prioritize later
       }
 
       scale.push({
@@ -358,12 +363,26 @@ export default class Chord {
 
 
   public buildChordNotes(scale: RelativeNote[], outsideScale: RelativeNote[]): RelativeNote[] {
-    const notes = scale.filter(n => n.tone || n.colorTone);
-    if (!outsideScale) {
-      return notes;
-    }
+    const notes = [
+      ...scale.filter(n => n.tone || n.colorTone),
+      ...outsideScale
+    ];
 
-    return [...notes, ...outsideScale];
+    if (notes.length > 4) {
+        setImportanceIf(notes, "low", n => n.intervalFromRoot.number === 5)
+        const extensions = notes.filter(n => n.extension);
+        if (extensions.length > 0) {
+          const last = extensions[extensions.length - 1];
+          setImportanceIf(extensions, "medium", 
+              n => n.intervalFromRoot.number !== 7 && n.intervalFromRoot.number !== last.intervalFromRoot.number);
+
+          if (last.intervalFromRoot.number === 13) {
+            setImportanceIf(extensions, "low", n => n.intervalFromRoot.number === 11);
+          }
+        }
+    }
+    
+    return notes
   }
 
   private buildInversion(): Inversion | undefined {
@@ -385,7 +404,8 @@ export default class Chord {
   }
 
   private validateOutsideScale(beyondOctave: RelativeNote[]) {
-    const counts = [...beyondOctave].map(n => String(n.intervalFromRoot.number) + n.intervalFromRoot.quality)
+    // Compare simple intervals: a 9th is the same note as a 2nd (C6add13, Cadd2add9 repeat a note)
+    const counts = [...beyondOctave].map(n => String(simpleIntervalNumber(n.intervalFromRoot.number)) + n.intervalFromRoot.quality)
       .reduce((prev, value) => ({ ...prev, [value]: prev[value] ? prev[value] + 1 : 1 }), {} as Record<string, number>);
 
     for (const value of Object.values(counts)) {
@@ -395,6 +415,10 @@ export default class Chord {
       }
     }
   }
+}
+
+function simpleIntervalNumber(n: number) {
+  return ((n - 1) % NOTE_LETTERS.length) + 1;
 }
 
 function convertToRole(n: number) {
@@ -443,5 +467,12 @@ function sameNoteInChord({intervalFromRoot: { number: n1, quality: q1 }}: Relati
 }
 
 function sameNormalizedNoteInChord({intervalFromRoot: { number: n1, quality: q1 }}: RelativeNote, {intervalFromRoot: { number: n2, quality: q2 }}: RelativeNote) {
-  return (n1 % NOTE_LETTERS.length) === (n2 % NOTE_LETTERS.length) && q1 === q2;
+  return simpleIntervalNumber(n1) === simpleIntervalNumber(n2) && q1 === q2;
+}
+
+function setImportanceIf(notes: RelativeNote[], importance: NoteImportance, predicate: (note: RelativeNote) => boolean) {
+  notes.filter(predicate).forEach(n => {
+    n.importance = importance
+  });
+
 }

@@ -95,21 +95,21 @@ const getIntervalStr = (note: RelativeNote) => {
 const getBassExplanation = (chord?: Chord) => {
   if (!chord || isBassRoot(chord)) return null;
 
-  if (chord?.bassNote.tone) {
-    return (
-      <span className="explanation">({getIntervalStr(chord.bassNote)})</span>
-    )
-  }
-
+  // 3rd, 5th or 7th in the bass: name the inversion
   if (chord.inversion) {
     return (<span className="explanation">({convertDegree(chord.inversion.degree)} inversion)</span>)
   }
+
+  // Anything else (6th, colour tone, note outside the chord): name the interval from the root
+  return (
+    <span className="explanation">({getIntervalStr(chord.bassNote)})</span>
+  )
 }
 
 const getNoteClasses = (note?: RelativeNote, chord?: Chord) => {
   if (!chord || !note) return '';
 
-  const className = [];
+  const className: string[] = [ ];
   if (note.tone) {
     className.push('tone');
 

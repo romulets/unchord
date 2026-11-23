@@ -1,3 +1,4 @@
+import type { RelativeNote } from "./chord";
 import type Chord from "./chord";
 import { ACCIDENTALS, getPitchClass, NOTE_LETTERS, wrapPitchClass } from "./notes";
 
@@ -14,8 +15,8 @@ interface FretBoardProps {
 export type PositionRole = "root" | "bass" | "tone" | "extension" | "color-tone"; 
 export interface FretPosition {
   pitchClass: number;
-  spelledNote?: string;
   roles: PositionRole[];
+  note?: RelativeNote;
 }
 
 export class FretBoard {
@@ -52,14 +53,15 @@ export class FretBoard {
 
     const frets: FretPosition[] = [];
     for (let fret = 0; fret < FRETS; fret++) {
+      let note: RelativeNote | undefined;
       const pitchClass = wrapPitchClass(openStringPitchClass + fret);
       
       const roles: PositionRole[] = [];
-      let { spelledNote } = pitchClassIndex?.[pitchClass] ?? {};
+      note = pitchClassIndex?.[pitchClass];
       
       if (pitchClass === chord?.bassNote.pitchClass) {
         roles.push("bass");
-        ({ spelledNote } = chord.bassNote);
+        note = chord.bassNote;
       }
 
       if (pitchClass === chord?.rootNote.pitchClass) {
@@ -67,7 +69,7 @@ export class FretBoard {
       }
 
       if (pitchClassIndex && pitchClassIndex[pitchClass]) {
-        const note = pitchClassIndex[pitchClass];
+        note = pitchClassIndex[pitchClass];
         if (note.tone) {
           roles.push("tone");
         }
@@ -81,7 +83,7 @@ export class FretBoard {
         }
       }
 
-      frets.push({ pitchClass, roles, spelledNote });
+      frets.push({ pitchClass, roles, note });
     }
     return frets.reverse();
   }

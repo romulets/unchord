@@ -32,6 +32,10 @@ export function FretBoard({ chord }: FretBoardProps) {
     setActualTuning(newTuning);
   };
 
+  const isPosBass = (position: FretPosition, stringIndex: number) => {
+    return stringIndex <= 2 && position.roles.includes("bass");
+  }
+
   const getRepresentationFretPositionRoles = (position: FretPosition, stringIndex: number) => {
     if (stringIndex > 2) {
       return position.roles.filter(role => role !== "bass");
@@ -44,7 +48,17 @@ export function FretBoard({ chord }: FretBoardProps) {
       return "";
     }
 
-    return ['note', ...getRepresentationFretPositionRoles(position, stringIndex)].join(' ')
+    const classNames = ['note'];
+
+    if (isPosBass(position, stringIndex)) {
+      classNames.push('importance-high');
+    } else if (position.note) {
+      classNames.push(`importance-${position.note.importance}`);
+    }
+
+    classNames.push(...getRepresentationFretPositionRoles(position, stringIndex));
+    
+    return classNames.join(' ');
   };
 
   const displayPosition = (position: FretPosition, stringIndex: number) => {
@@ -59,7 +73,7 @@ export function FretBoard({ chord }: FretBoardProps) {
         <ol key={stringIndex} className={['fret-string', invalidTuningStrings.includes(stringIndex) ? 'invalid' : ''].join(' ')}>
           {string.slice(0, string.length - 1).map((position, fretIndex) => (
             <li key={fretIndex} className="fret" style={{ width: `${MAX_FRET_SIZE_PX * (FRET_SIZE_RATIO ** (string.length - fretIndex))}px` }}>
-              {displayPosition(position, stringIndex) && <span className={getFretPositionClass(position, stringIndex)}>{position.spelledNote}</span>}
+              {displayPosition(position, stringIndex) && <span className={getFretPositionClass(position, stringIndex)}>{position.note?.spelledNote}</span>}
             </li>
           ))}
 

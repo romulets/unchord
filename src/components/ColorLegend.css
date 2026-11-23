@@ -13,6 +13,10 @@
 }
 
 .color-legend ul {
+  display: grid;
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  column-gap: 30px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -28,38 +32,68 @@
 
 .color-legend .swatch {
   display: inline-block;
+  flex-shrink: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
 }
 
+/* Mirrors the colour rules of the fret board */
 .color-legend .swatch.tone {
   background-color: var(--tone-color);
-}
-
-.color-legend .swatch.root {
-  background-color: var(--root-color);
 }
 
 .color-legend .swatch.color-tone {
   background-color: var(--color-tone-color);
 }
 
+.color-legend .swatch.extension {
+  background-color: var(--extension-color);
+}
+
+.color-legend .swatch.root {
+  background-color: var(--root-color);
+}
+
 .color-legend .swatch.bass {
   background-color: var(--bass-color);
 }
 
-.color-legend .swatch.tone.bass {
+.color-legend .swatch.tone.extension {
   background-color: var(--tone-color);
-  outline: 2px solid var(--bass-color);
-}
-
-.color-legend .swatch.root.bass {
-  background-color: var(--root-color);
-  outline: 2px solid var(--bass-color);
+  outline: 2px solid var(--extension-color);
 }
 
 .color-legend .swatch.color-tone.bass {
   background-color: var(--color-tone-color);
   outline: 2px solid var(--bass-color);
+}
+
+.color-legend .swatch.extension.bass {
+  background-color: var(--extension-color);
+  outline: 2px solid var(--bass-color);
+}
+
+/* Mirrors the importance styles of the fret board */
+.color-legend .swatch.importance-medium,
+.color-legend .swatch.importance-low {
+  position: relative;
+  opacity: 0.95;
+}
+
+.color-legend .swatch.importance-medium::after,
+.color-legend .swatch.importance-low::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: 50%;
+  background-color: var(--fret-color);
+}
+
+.color-legend .swatch.importance-medium::after {
+  opacity: 0.6;
+}
+
+.color-legend .swatch.importance-low::after {
+  opacity: 0.9;
 }

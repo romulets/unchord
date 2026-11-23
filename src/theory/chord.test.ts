@@ -33,6 +33,7 @@ describe("Chord scale generation", () => {
           pitchClass: 0,
           role: "root",
           spelledNote: "C",
+          importance: "high",
           tone: true,
         },
         {
@@ -41,6 +42,7 @@ describe("Chord scale generation", () => {
           pitchClass: 2,
           role: "second",
           spelledNote: "D",
+          importance: "high",
           tone: false,
         },
         {
@@ -49,6 +51,7 @@ describe("Chord scale generation", () => {
           pitchClass: 4,
           role: "third",
           spelledNote: "E",
+          importance: "high",
           tone: true,
         },
         {
@@ -57,6 +60,7 @@ describe("Chord scale generation", () => {
           pitchClass: 5,
           role: "fourth",
           spelledNote: "F",
+          importance: "high",
           tone: false,
         },
         {
@@ -65,6 +69,7 @@ describe("Chord scale generation", () => {
           pitchClass: 7,
           role: "fifth",
           spelledNote: "G",
+          importance: "high",
           tone: true,
         },
         {
@@ -73,6 +78,7 @@ describe("Chord scale generation", () => {
           pitchClass: 9,
           role: "sixth",
           spelledNote: "A",
+          importance: "high",
           tone: false,
         },
         {
@@ -81,6 +87,7 @@ describe("Chord scale generation", () => {
           pitchClass: 11,
           role: "seventh",
           spelledNote: "B",
+          importance: "high",
           tone: false,
         },
       ]);
@@ -378,6 +385,7 @@ describe("Chord scale generation", () => {
           pitchClass: 0,
           role: "root",
           spelledNote: "C",
+          importance: "high",
           tone: true,
         },
         {
@@ -386,6 +394,7 @@ describe("Chord scale generation", () => {
           pitchClass: 2,
           role: "second",
           spelledNote: "D",
+          importance: "high",
           tone: false,
         },
         {
@@ -394,6 +403,7 @@ describe("Chord scale generation", () => {
           pitchClass: 3,
           role: "third",
           spelledNote: "Eb",
+          importance: "high",
           tone: true,
         },
         {
@@ -402,6 +412,7 @@ describe("Chord scale generation", () => {
           pitchClass: 5,
           role: "fourth",
           spelledNote: "F",
+          importance: "high",
           tone: false,
         },
         {
@@ -410,6 +421,7 @@ describe("Chord scale generation", () => {
           pitchClass: 7,
           role: "fifth",
           spelledNote: "G",
+          importance: "high",
           tone: true,
         },
         {
@@ -418,6 +430,7 @@ describe("Chord scale generation", () => {
           pitchClass: 8,
           role: "sixth",
           spelledNote: "Ab",
+          importance: "high",
           tone: false,
         },
         {
@@ -426,6 +439,7 @@ describe("Chord scale generation", () => {
           pitchClass: 10,
           role: "seventh",
           spelledNote: "Bb",
+          importance: "high",
           tone: false,
         },
       ]);
@@ -555,6 +569,22 @@ describe("Chord scale generation", () => {
       // 13 stacks 7, 9 and 11, so the 11 is already there
       expect(() => new Chord("C13add11")).toThrow("Chord can't have duplicated additions and extensions");
       expect(() => new Chord("Cadd9add9")).toThrow("Chord can't have duplicated additions and extensions");
+    });
+
+    test("Invalid chord (same note an octave apart)", () => {
+      expect(() => new Chord("C6add13")).toThrow("Chord can't have duplicated additions and extensions");
+      expect(() => new Chord("Cadd2add9")).toThrow("Chord can't have duplicated additions and extensions");
+      expect(() => new Chord("C2add9")).toThrow("Chord can't have duplicated additions and extensions");
+      expect(() => new Chord("Cadd4add11")).toThrow("Chord can't have duplicated additions and extensions");
+      // 13 stacks 9 and 11, so a 2, 4 or 6 repeats one of them
+      expect(() => new Chord("C13add2")).toThrow("Chord can't have duplicated additions and extensions");
+      expect(() => new Chord("C9add2")).toThrow("Chord can't have duplicated additions and extensions");
+    });
+
+    test("Different notes an octave apart are still valid", () => {
+      expect(() => new Chord("C6/9")).not.toThrow();
+      expect(() => new Chord("C7add13")).not.toThrow();
+      expect(() => new Chord("C2add11")).not.toThrow();
     });
 
     test("Invalid chord (slash addition without a 6)", () => {
@@ -957,6 +987,42 @@ describe("Chord scale generation", () => {
       expect(second.notes).toEqual(first.notes);
       expect(second.scale).toEqual(first.scale);
       expect(second.bassNote).toEqual(first.bassNote);
+    });
+  });
+
+  describe("Importance", () => {
+    const importances = (chord: Chord) => chord.notes.map(n => `${n.intervalFromRoot.number}:${n.importance}`);
+
+    test("Triads keep every note", () => {
+      expect(importances(new Chord("C"))).toEqual(["1:high", "3:high", "5:high"]);
+      expect(importances(new Chord("Cm"))).toEqual(["1:high", "3:high", "5:high"]);
+    });
+
+    test("4-note chords keep every note", () => {
+      expect(importances(new Chord("C7"))).toEqual(["1:high", "3:high", "5:high", "7:high"]);
+      expect(importances(new Chord("Cmaj7"))).toEqual(["1:high", "3:high", "5:high", "7:high"]);
+      expect(importances(new Chord("C6"))).toEqual(["1:high", "3:high", "5:high", "6:high"]);
+      expect(importances(new Chord("Cadd9"))).toEqual(["1:high", "3:high", "5:high", "9:high"]);
+    });
+
+    test("C9: the 5th is the first note to leave out", () => {
+      expect(importances(new Chord("C9"))).toEqual(["1:high", "3:high", "5:low", "7:high", "9:high"]);
+    });
+
+    test("C6/9: the 5th is the first note to leave out", () => {
+      expect(importances(new Chord("C6/9"))).toEqual(["1:high", "3:high", "5:low", "6:high", "9:high"]);
+    });
+
+    test("C11: the in-between 9 is medium, the naming 11 stays high", () => {
+      expect(importances(new Chord("C11"))).toEqual(["1:high", "3:high", "5:low", "7:high", "9:medium", "11:high"]);
+    });
+
+    test("C13: the 11 clashes with the major 3rd, so it is low", () => {
+      expect(importances(new Chord("C13"))).toEqual(["1:high", "3:high", "5:low", "7:high", "9:medium", "11:low", "13:high"]);
+    });
+
+    test("C7add13: an addition does not imply the in-between extensions", () => {
+      expect(importances(new Chord("C7add13"))).toEqual(["1:high", "3:high", "5:low", "7:high", "13:high"]);
     });
   });
 })

@@ -3,7 +3,12 @@ import { FretBoard } from "./fret_board";
 import { getPitchClass } from "./notes";
 import Chord from "./chord";
 
-const pos = (note: string, roles: string[], ) => ({pitchClass: getPitchClass(note).pitchClass, roles, spelledNote: roles.length > 0 ? note : undefined});
+// Positions with a role carry the chord note; we only check its spelling here
+const pos = (note: string, roles: string[]) => ({
+  pitchClass: getPitchClass(note).pitchClass,
+  roles,
+  note: roles.length > 0 ? expect.objectContaining({ spelledNote: note }) : undefined,
+});
 const empty = (note: string) => pos(note, []);
 const tone = (note: string) => pos(note, ["tone"]);
 const root = (note: string) => pos(note, ["root", "tone"]);
@@ -94,5 +99,17 @@ describe("FretBoard", () => {
       [empty("D"),     empty("C#"),    empty("C"),     rootBass("Cb"), empty("A#"),    empty("A"),     empty("G#"),    empty("G"),     tone("Gb"),     empty("F"),     empty("E"),     tone("Eb"),     empty("D"),     empty("C#"),    empty("C"),     rootBass("Cb")],
       [empty("G"),     tone("Gb"),     empty("F"),     empty("E"),     tone("Eb"),     empty("D"),     empty("C#"),    empty("C"),     rootBass("Cb"), empty("A#"),    empty("A"),     empty("G#"),    empty("G"),     tone("Gb"),     empty("F"),     empty("E")],
     ]);
+  });
+
+  it("positions carry the chord note, including its importance", () => {
+    const board = new FretBoard({chord: new Chord("C9")});
+    const positions = board.board.flat();
+
+    const fifths = positions.filter(p => p.note?.spelledNote === "G");
+    expect(fifths.length).toBeGreaterThan(0);
+    expect(fifths.every(p => p.note?.importance === "low")).toBe(true);
+
+    const roots = positions.filter(p => p.note?.spelledNote === "C");
+    expect(roots.every(p => p.note?.importance === "high")).toBe(true);
   });
 });
