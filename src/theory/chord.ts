@@ -1,12 +1,14 @@
 import { interpretChord, type ChordPart } from "./interpret_chord";
-import { FLAT_ACC, getPitchClass, LETTER_PITCH_CLASSES, NOTE_LETTERS, SHARP_ACC, wrapPitchClass } from "./notes";
+import { FLAT_ACC, getPitchClass, LETTER_PITCH_CLASSES, NOTE_LETTERS, SHARP_ACC, wrapPitchClass, type PitchClass } from "./notes";
 
 const TRIAD_DEGREES = [1, 3, 5];
+
+const CHORD_TONES = [1, 3, 5, 6, 7];
 
 const EXTENSIONS = ["7", "9", "11", "13"];
 const EXTENSION_MODIFIER: Record<string, ((parts: ChordPart[]) => number)> = {
   // Seventh by default is a minor, if there is a seventh marker, it's a major
-  "7": (parts) => parts.some(p => p.meaning === "major_seventh_marker") ? 0 : 1 
+  "7": (parts) => parts.some(p => p.meaning === "major_seventh_marker") ? 0 : 1
 }
 
 type IntervalFamily = "major" | "perfect";
@@ -62,7 +64,9 @@ export interface RelativeNote {
   pitchClass: number,
   intervalFromRoot: Interval,
   tone: boolean,
+  role?: string,
   extension?: boolean,
+  colorTone?: boolean,
 }
 interface ScaleRelativeNote extends RelativeNote {
   degree: number,
@@ -79,7 +83,7 @@ export default class Chord {
 
   readonly rootNote: ScaleRelativeNote;
   readonly bassNote: RelativeNote;
-  readonly extensions?: RelativeNote[];
+  readonly outsideScale?: RelativeNote[];
   readonly tones: RelativeNote[];
 
   readonly quality: ChordQuality;
@@ -91,12 +95,39 @@ export default class Chord {
     const { quality, bass, root, parts } = this.interpretChord();
     this.parts = parts;
     this.quality = quality;
-    this.scale = this.buildScale(SCALES_BY_CHORD_QUALITY[this.quality])
-    this.rootNote = this.scale[0];
-    this.bassNote = bass == root ? this.scale[0] : this.findRelativeToRoot(this.scale[0], bass);
-    this.extensions = this.buildExtensions(this.scale[0], parts);
-    this.tones = this.buildTones();
-    this.inversion = this.buildInversion(); 
+    const { scale, outsideScale, rootNote, bassNote, tones } = this.buildNotes(SCALES_BY_CHORD_QUALITY[this.quality], parts, root, bass);
+    this.scale = scale;
+    this.outsideScale = outsideScale
+    this.rootNote = rootNote;
+    this.bassNote = bassNote;
+    this.tones = tones;
+    this.inversion = this.buildInversion();
+  }
+
+  private buildNotes(scaleReference: number[], parts: ChordPart[], root: string, bass: string) {
+    const rawScale = this.buildScale(scaleReference);
+    const rootNote = rawScale[0];
+    let bassNote = root === bass ? rootNote : this.findRelativeToRoot(rootNote, bass);
+    const rawOutsideScale = [
+      ...this.rawOutsideTone(rawScale, parts),
+      ...this.buildAdditions(parts, rootNote, bassNote)
+    ];
+    
+    this.validateOutsideScale(rawOutsideScale);
+    
+    const { scale, outsideScale } = this.mergeDuplicatedNotes(rawScale, rawOutsideScale);    
+    const tones = this.buildTones(scale, outsideScale);
+    const newBass = tones.find(n => sameNormalizedNoteInChord(bassNote, n));
+    // override bass with all the correct flags
+    bassNote = newBass ? newBass : bassNote;
+
+    return { 
+      scale,
+      outsideScale,
+      tones,
+      rootNote,
+      bassNote
+    };
   }
 
   private interpretChord() {
@@ -132,74 +163,103 @@ export default class Chord {
     return { quality: quality as ChordQuality, bass, root, parts };
   }
 
-   private buildExtensions(root: RelativeNote, parts: ChordPart[]): RelativeNote[] {
-      const extensionPart = parts.find(p => p.meaning === "extension");
-      if (!extensionPart) {
-        return [];
+  mergeDuplicatedNotes(scale: ScaleRelativeNote[], outsideScale: RelativeNote[]) {    
+    const filteredOutsideScale = outsideScale.filter(outNote => {
+      const inScale  = scale.find(inNote => sameNoteInChord(inNote, outNote))
+
+      if (!inScale) {
+        return true;
       }
 
-      const extensions: RelativeNote[] = [];
+      // in place putting tones;
+      inScale.tone = outNote.tone;
+      inScale.extension = outNote.extension;
+      inScale.colorTone = outNote.colorTone;
+      return false;
+    });
 
-      const extensionModifiers: Record<string, number> = {};
-      const extensionPosition = EXTENSIONS.indexOf(extensionPart.part);
-      if (extensionPosition === -1) {
-        throw new Error(`Not supported chord extension ${extensionPart.part}`);
-      }
-
-      for (let i = 0; i <= extensionPosition; i++) {
-        const extension = EXTENSIONS[i];
-        const modifier = EXTENSION_MODIFIER[extension];
-        extensionModifiers[extension] =  modifier ? modifier(parts) : 0;
-      }
-
-      const { pitchClass: rootPitchClass, letterIndex: rootLetterIndex } = getPitchClass(root.spelledNote);
-
-      const extensionNumbers = Object.keys(extensionModifiers).map((k) => parseInt(k)).sort((a,b) => a - b);
-      for (const extensionNumber of extensionNumbers) {
-        const minorModifier = extensionModifiers[String(extensionNumber)];
-        // is major than 7?
-        const compoundNumber = extensionNumber > NOTE_LETTERS.length;
-        // If compound, reduce to a known degree in the reference table
-        const normalizedExtension = compoundNumber ? extensionNumber - NOTE_LETTERS.length : extensionNumber;
-        // Fetch the simple distance
-        const normalizedDistance = DEGREE_INTERVAL_FAMILY[normalizedExtension].semitones - minorModifier;
-        // Add the distance if needed
-        const semitoneDistance = compoundNumber ? normalizedDistance + DEGREE_INTERVAL_FAMILY[NOTE_LETTERS.length + 1].semitones : normalizedDistance;
-        
-        const targetLetterIndex = (rootLetterIndex + normalizedExtension - 1) % NOTE_LETTERS.length;
-        const targetLetter = NOTE_LETTERS[targetLetterIndex];
-        const targetPitchClass = wrapPitchClass(rootPitchClass + semitoneDistance)
-
-        const referencePitchClass = LETTER_PITCH_CLASSES[targetLetterIndex];
-
-        const spelledNote = this.getSpelledNote(targetPitchClass, referencePitchClass, targetLetter);
-        const intervalFromRoot = this.getIntervalFromRoot(normalizedExtension, normalizedDistance);
-
-        let tone = false;
-        if (extensionNumber <= 7) {
-          const scaleNote = this.scale[extensionNumber - 1];
-          tone = scaleNote.intervalFromRoot.number === intervalFromRoot.number
-                  && scaleNote.intervalFromRoot.quality === intervalFromRoot.quality;
-        
-          if (tone) {
-            // Fine with the mutation and not adding to the extensions (tensions).
-            scaleNote.extension = true;
-            scaleNote.tone = true;
-            continue;
-          }
-        }
-
-          extensions.push({
-            pitchClass: targetPitchClass,
-            spelledNote,
-            intervalFromRoot: {...intervalFromRoot, number: extensionNumber},
-            tone,
-            extension: true,
-        });
-      }
-      return extensions;
+    return {
+      outsideScale: filteredOutsideScale,
+      scale
+    }
   }
 
+
+  private rawOutsideTone(scale: RelativeNote[], parts: ChordPart[]): RelativeNote[] {
+    const extensionPart = parts.find(p => p.meaning === "extension");
+    if (!extensionPart) {
+      return [];
+    }
+
+    const root = scale[0];
+    const extensions: RelativeNote[] = [];
+
+    const extensionModifiers: Record<string, number> = {};
+    const extensionPosition = EXTENSIONS.indexOf(extensionPart.part);
+    if (extensionPosition === -1) {
+      throw new Error(`Not supported chord extension ${extensionPart.part}`);
+    }
+
+    for (let i = 0; i <= extensionPosition; i++) {
+      const extension = EXTENSIONS[i];
+      const modifier = EXTENSION_MODIFIER[extension];
+      extensionModifiers[extension] = modifier ? modifier(parts) : 0;
+    }
+
+    const rootPitchClass = getPitchClass(root.spelledNote);
+
+    const extensionNumbers = Object.keys(extensionModifiers).map((k) => parseInt(k)).sort((a, b) => a - b);
+    for (const extensionNumber of extensionNumbers) {
+      const minorModifier = extensionModifiers[String(extensionNumber)];
+      const extension = this.buildNoteOnMajor(extensionNumber, minorModifier, rootPitchClass);
+      if (extension) {
+        extensions.push({...extension, extension: true});
+      }
+    }
+    return extensions;
+  }
+
+  private buildAdditions(parts: ChordPart[], root: RelativeNote, bass: RelativeNote): RelativeNote[] {
+    const rootPitchClass = getPitchClass(root.spelledNote);
+    return parts
+      .filter(p => p.meaning === 'addition')
+      .map(p => this.buildNoteOnMajor(parseInt(p.part), 0, rootPitchClass))
+      .map(note => ({
+          ...note,
+          bass: sameNormalizedNoteInChord(bass, note),
+        }) as RelativeNote).filter(p => p !== undefined);
+  }
+
+  private buildNoteOnMajor(degree: number, minorModifier: number, { pitchClass: rootPitchClass, letterIndex: rootLetterIndex }: PitchClass) : RelativeNote {
+    // is major than 7?
+    const compoundNumber = degree > NOTE_LETTERS.length;
+    // If compound, reduce to a known degree in the reference table
+    const normalizedExtension = compoundNumber ? degree - NOTE_LETTERS.length : degree;
+    // Fetch the simple distance
+    const normalizedDistance = DEGREE_INTERVAL_FAMILY[normalizedExtension].semitones - minorModifier;
+    // Add the distance if needed
+    const semitoneDistance = compoundNumber ? normalizedDistance + DEGREE_INTERVAL_FAMILY[NOTE_LETTERS.length + 1].semitones : normalizedDistance;
+
+    const targetLetterIndex = (rootLetterIndex + normalizedExtension - 1) % NOTE_LETTERS.length;
+    const targetLetter = NOTE_LETTERS[targetLetterIndex];
+    const targetPitchClass = wrapPitchClass(rootPitchClass + semitoneDistance)
+
+    const referencePitchClass = LETTER_PITCH_CLASSES[targetLetterIndex];
+
+    const spelledNote = this.getSpelledNote(targetPitchClass, referencePitchClass, targetLetter);
+    const intervalFromRoot = this.getIntervalFromRoot(normalizedExtension, normalizedDistance);
+    const role = convertToRole(degree);
+    
+    const tone = CHORD_TONES.includes(degree);
+    return {
+      pitchClass: targetPitchClass,
+      spelledNote,
+      intervalFromRoot: { ...intervalFromRoot, number: degree },
+      tone,
+      colorTone: !tone,
+      role,
+    }
+  }
 
   // Very similar to buildScale alg.
   // I haven't refactored because I didn't want to go back and forth with strings
@@ -235,20 +295,20 @@ export default class Chord {
     for (let i = 0; i < NOTE_LETTERS.length; i++) {
       const degree = i + 1;
       const role = convertToRole(degree);
-      
+
       const targetLetterPos = (rootLetterIndex + i) % NOTE_LETTERS.length;
       const targetLetter = NOTE_LETTERS[targetLetterPos];
       const targetLetterPitchClass = LETTER_PITCH_CLASSES[targetLetterPos];
       const semitoneDistanceToRoot = intervalSizes[i];
-      
+
       const pitchClass = wrapPitchClass(rootPitchClass + semitoneDistanceToRoot);
       const spelledNote = this.getSpelledNote(pitchClass, targetLetterPitchClass, targetLetter);
       const intervalFromRoot = this.getIntervalFromRoot(degree, semitoneDistanceToRoot);
       const relativeNote: RelativeNote = {
-          pitchClass,
-          spelledNote,
-          intervalFromRoot,
-          tone: TRIAD_DEGREES.includes(degree)
+        pitchClass,
+        spelledNote,
+        intervalFromRoot,
+        tone: this.isTone(degree)
       }
 
       scale.push({
@@ -261,11 +321,15 @@ export default class Chord {
     return scale;
   }
 
+  isTone(degree: number): boolean {
+    return TRIAD_DEGREES.includes(degree);
+  }
+
   private getIntervalFromRoot(intervalNumber: number, semitonesDifference: number): Interval {
     const { semitones: semitonesReference, qualityClass } = DEGREE_INTERVAL_FAMILY[intervalNumber];
     const difference = normalizeDifference(semitonesDifference - semitonesReference);
     const quality = FAMILY_QUALITY[qualityClass][difference];
-    
+
     if (quality === undefined) {
       throw new Error(`Invalid quality for semitones difference: ${intervalNumber}, ${difference} semitones`);
     }
@@ -293,13 +357,13 @@ export default class Chord {
   }
 
 
-  public buildTones(): RelativeNote[] {
-    const tones = this.scale.filter(n => n.tone);
-    if (!this.extensions) {
+  public buildTones(scale: RelativeNote[], outsideScale: RelativeNote[]): RelativeNote[] {
+    const tones = scale.filter(n => n.tone || n.colorTone);
+    if (!outsideScale) {
       return tones;
     }
 
-    return [...tones, ...this.extensions];
+    return [...tones, ...outsideScale];
   }
 
   private buildInversion(): Inversion | undefined {
@@ -308,7 +372,7 @@ export default class Chord {
     }
 
     const bassDegree = this.tones.find(sd => sd.spelledNote === this.bassNote.spelledNote)?.intervalFromRoot.number;
-    switch(bassDegree) {
+    switch (bassDegree) {
       case 3:
         return { degree: 1 };
       case 5:
@@ -319,10 +383,22 @@ export default class Chord {
         return undefined;
     }
   }
+
+  private validateOutsideScale(beyondOctave: RelativeNote[]) {
+    const counts = [...beyondOctave].map(n => String(n.intervalFromRoot.number) + n.intervalFromRoot.quality)
+      .reduce((prev, value) => ({ ...prev, [value]: prev[value] ? prev[value] + 1 : 1 }), {} as Record<string, number>);
+
+    for (const value of Object.values(counts)) {
+      if (value > 1) {
+        // can't contain duplicate additions or duplications
+        throw new Error("Chord can't have duplicated additions and extensions");
+      }
+    }
+  }
 }
 
 function convertToRole(n: number) {
-  if (n < 1 || n > 12) {
+  if (n < 1 || n > 13) {
     throw new Error(`We don't support ${n} as ordinal`);
   }
   switch (n) {
@@ -342,16 +418,30 @@ function convertToRole(n: number) {
       return "seventh";
     case 8:
       return "octave";
+    case 9:
+      return "ninth";
+    case 11:
+      return "eleventh";
+    case 13:
+      return "thirteenth";
     default:
       return `${n}th`;
   }
 }
 
 function normalizeDifference(difference: number): number {
-   if (difference > 6) {
-      return difference - 12;
-    } else if (difference < -6) {
-      return difference + 12;
-    }
-    return difference;
+  if (difference > 6) {
+    return difference - 12;
+  } else if (difference < -6) {
+    return difference + 12;
+  }
+  return difference;
+}
+
+function sameNoteInChord({intervalFromRoot: { number: n1, quality: q1 }}: RelativeNote, {intervalFromRoot: { number: n2, quality: q2 }}: RelativeNote) {
+  return n1 === n2 && q1 === q2;
+}
+
+function sameNormalizedNoteInChord({intervalFromRoot: { number: n1, quality: q1 }}: RelativeNote, {intervalFromRoot: { number: n2, quality: q2 }}: RelativeNote) {
+  return (n1 % NOTE_LETTERS.length) === (n2 % NOTE_LETTERS.length) && q1 === q2;
 }

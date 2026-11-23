@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'vitest'
-import Chord from "./chord";
+import Chord, { type RelativeNote } from "./chord";
 
 const n = (spelledNote: string, number: number, quality: string) => {
   return {
@@ -7,6 +7,15 @@ const n = (spelledNote: string, number: number, quality: string) => {
     intervalFromRoot: { quality, number }
   };
 };
+
+// Normalises undefined/false so tests only care about the meaning of each flag
+const flags = (note: RelativeNote | undefined) => ({
+  tone: !!note?.tone,
+  extension: !!note?.extension,
+  colorTone: !!note?.colorTone,
+});
+
+const toneByNumber = (chord: Chord, number: number) => chord.tones.find(t => t.intervalFromRoot.number === number);
 
 describe("Chord scale generation", () => {
 
@@ -540,6 +549,22 @@ describe("Chord scale generation", () => {
       expect(() => new Chord("C#123123")).toThrow("Invalid chord");
     });
 
+    test("Invalid chord (duplicate addition extension)", () => {
+      expect(() => new Chord("C9add9")).toThrow("Chord can't have duplicated additions and extensions");
+      expect(() => new Chord("C11add9")).toThrow("Chord can't have duplicated additions and extensions");
+      // 13 stacks 7, 9 and 11, so the 11 is already there
+      expect(() => new Chord("C13add11")).toThrow("Chord can't have duplicated additions and extensions");
+      expect(() => new Chord("Cadd9add9")).toThrow("Chord can't have duplicated additions and extensions");
+    });
+
+    test("Invalid chord (slash addition without a 6)", () => {
+      expect(() => new Chord("C/9")).toThrow("Invalid chord");
+      expect(() => new Chord("C9/9")).toThrow("Invalid chord");
+    });
+
+    test("Invalid chord (ambiguous C4, usually means Csus4)", () => {
+      expect(() => new Chord("C4")).toThrow("Invalid chord");
+    });
   });
 
   describe("Inversion", () => {
@@ -561,6 +586,78 @@ describe("Chord scale generation", () => {
     test("Second inversion", () => {
       const chord = new Chord("C/G");
       expect(chord.inversion).toMatchObject({ degree: 2 });
+    });
+
+    test("Third inversion (minor 7th in the bass)", () => {
+      const chord = new Chord("C7/Bb");
+      expect(chord.inversion).toMatchObject({ degree: 3 });
+    });
+
+    test("Third inversion (major 7th in the bass)", () => {
+      const chord = new Chord("Cmaj7/B");
+      expect(chord.inversion).toMatchObject({ degree: 3 });
+    });
+
+    test("First inversion with additions", () => {
+      const chord = new Chord("C6/9/E");
+      expect(chord.inversion).toMatchObject({ degree: 1 });
+    });
+
+    test("7th in the bass of a triad is not an inversion", () => {
+      const chord = new Chord("C/B");
+      expect(chord.inversion).toBeUndefined();
+    });
+
+    test("Bass with the wrong 3rd quality is not an inversion", () => {
+      const chord = new Chord("Cm(maj7)/E");
+      expect(chord.inversion).toBeUndefined();
+    });
+
+    test("Added 6th in the bass is not an inversion", () => {
+      const chord = new Chord("Cm6/A");
+      expect(chord.inversion).toBeUndefined();
+    });
+
+    test("Colour tone in the bass is not an inversion", () => {
+      expect(new Chord("Cadd9/D").inversion).toBeUndefined();
+      expect(new Chord("C9/D").inversion).toBeUndefined();
+    });
+  });
+
+  describe("Bass flags", () => {
+    test("Root in the bass is a chord tone", () => {
+      expect(flags(new Chord("C").bassNote)).toEqual({ tone: true, extension: false, colorTone: false });
+    });
+
+    test("3rd in the bass is a chord tone", () => {
+      expect(flags(new Chord("C/E").bassNote)).toEqual({ tone: true, extension: false, colorTone: false });
+    });
+
+    test("Added 6th in the bass is a chord tone", () => {
+      expect(flags(new Chord("Cm6/A").bassNote)).toEqual({ tone: true, extension: false, colorTone: false });
+    });
+
+    test("7th in the bass is a chord tone and an extension", () => {
+      expect(flags(new Chord("C7/Bb").bassNote)).toEqual({ tone: true, extension: true, colorTone: false });
+    });
+
+    test("Added colour tone in the bass", () => {
+      expect(flags(new Chord("C2/D").bassNote)).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(new Chord("Cadd4/F").bassNote)).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("Compound colour tone in the bass matches across the octave", () => {
+      expect(flags(new Chord("Cadd9/D").bassNote)).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(new Chord("C6/9/D").bassNote)).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("Extension colour tone in the bass", () => {
+      expect(flags(new Chord("C9/D").bassNote)).toEqual({ tone: false, extension: true, colorTone: true });
+    });
+
+    test("Note outside the chord in the bass", () => {
+      expect(flags(new Chord("C/B").bassNote)).toEqual({ tone: false, extension: false, colorTone: false });
+      expect(flags(new Chord("Cm(maj7)/E").bassNote)).toEqual({ tone: false, extension: false, colorTone: false });
     });
   });
 
@@ -631,7 +728,7 @@ describe("Chord scale generation", () => {
       ]);
     });
 
-     test("Cm(maj7)/E", () => {
+    test("Cm(maj7)/E", () => {
       const chord = new Chord("Cm(maj7)/E")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("E", 3, "major"))
@@ -679,6 +776,187 @@ describe("Chord scale generation", () => {
         n("A", 7, "minor"),
         n("C#", 9, "major"),
       ]);
+    });
+
+    test("C7 flags: the 7th is a chord tone and an extension", () => {
+      const chord = new Chord("C7");
+      expect(flags(toneByNumber(chord, 1))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(toneByNumber(chord, 3))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(toneByNumber(chord, 5))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(toneByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
+    });
+
+    test("Cmaj7 flags: the major 7th is a chord tone and an extension", () => {
+      const chord = new Chord("Cmaj7");
+      expect(flags(toneByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
+    });
+
+    test("C9 flags: the 9th is an extension and a colour tone, not a chord tone", () => {
+      const chord = new Chord("C9");
+      expect(flags(toneByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
+      expect(flags(toneByNumber(chord, 9))).toEqual({ tone: false, extension: true, colorTone: true });
+    });
+
+    test("C13 flags: 9, 11 and 13 are extensions and colour tones", () => {
+      const chord = new Chord("C13");
+      for (const number of [9, 11, 13]) {
+        expect(flags(toneByNumber(chord, number))).toEqual({ tone: false, extension: true, colorTone: true });
+      }
+    });
+
+    test("Gb13 spells with flats only", () => {
+      const chord = new Chord("Gb13");
+      expect(chord.tones).toMatchObject([
+        n("Gb", 1, "perfect"),
+        n("Bb", 3, "major"),
+        n("Db", 5, "perfect"),
+        n("Fb", 7, "minor"),
+        n("Ab", 9, "major"),
+        n("Cb", 11, "perfect"),
+        n("Eb", 13, "major"),
+      ]);
+    });
+  });
+
+  describe("Addition", () => {
+    test("C2", () => {
+      const chord = new Chord("C2")
+      expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
+      expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("D", 2, "major"),
+        n("E", 3, "major"),
+        n("G", 5, "perfect"),
+      ]);
+    });
+
+    test("Cadd2 is the same as C2", () => {
+      expect(new Chord("Cadd2").tones).toEqual(new Chord("C2").tones);
+    });
+
+    test("C2 flags: the added 2nd is a colour tone", () => {
+      expect(flags(toneByNumber(new Chord("C2"), 2))).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("Cadd4", () => {
+      const chord = new Chord("Cadd4");
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("E", 3, "major"),
+        n("F", 4, "perfect"),
+        n("G", 5, "perfect"),
+      ]);
+      expect(flags(toneByNumber(chord, 4))).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("C6", () => {
+      const chord = new Chord("C6");
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("E", 3, "major"),
+        n("G", 5, "perfect"),
+        n("A", 6, "major"),
+      ]);
+      expect(flags(toneByNumber(chord, 6))).toEqual({ tone: true, extension: false, colorTone: false });
+    });
+
+    test("Cm6 keeps the major 6th", () => {
+      const chord = new Chord("Cm6");
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("Eb", 3, "minor"),
+        n("G", 5, "perfect"),
+        n("A", 6, "major"),
+      ]);
+    });
+
+    test("E6", () => {
+      expect(new Chord("E6").tones).toMatchObject([
+        n("E", 1, "perfect"),
+        n("G#", 3, "major"),
+        n("B", 5, "perfect"),
+        n("C#", 6, "major"),
+      ]);
+    });
+
+    test("Em6 keeps the major 6th", () => {
+      expect(new Chord("Em6").tones).toMatchObject([
+        n("E", 1, "perfect"),
+        n("G", 3, "minor"),
+        n("B", 5, "perfect"),
+        n("C#", 6, "major"),
+      ]);
+    });
+
+    test("A#m6 spells the major 6th as F##", () => {
+      expect(new Chord("A#m6").tones).toMatchObject([
+        n("A#", 1, "perfect"),
+        n("C#", 3, "minor"),
+        n("E#", 5, "perfect"),
+        n("F##", 6, "major"),
+      ]);
+    });
+
+    test("Cadd9 keeps the compound 9 and has no 7th", () => {
+      const chord = new Chord("Cadd9");
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("E", 3, "major"),
+        n("G", 5, "perfect"),
+        n("D", 9, "major"),
+      ]);
+      expect(flags(toneByNumber(chord, 9))).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("Cmadd9 keeps the major 9th", () => {
+      expect(new Chord("Cmadd9").tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("Eb", 3, "minor"),
+        n("G", 5, "perfect"),
+        n("D", 9, "major"),
+      ]);
+    });
+
+    test("Cadd11", () => {
+      const chord = new Chord("Cadd11");
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("E", 3, "major"),
+        n("G", 5, "perfect"),
+        n("F", 11, "perfect"),
+      ]);
+      expect(flags(toneByNumber(chord, 11))).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("C6/9 keeps 6 before 9", () => {
+      expect(new Chord("C6/9").tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("E", 3, "major"),
+        n("G", 5, "perfect"),
+        n("A", 6, "major"),
+        n("D", 9, "major"),
+      ]);
+    });
+
+    test("C7add13 adds the 13 without stacking 9 and 11", () => {
+      const chord = new Chord("C7add13");
+      expect(chord.tones).toMatchObject([
+        n("C", 1, "perfect"),
+        n("E", 3, "major"),
+        n("G", 5, "perfect"),
+        n("Bb", 7, "minor"),
+        n("A", 13, "major"),
+      ]);
+      expect(flags(toneByNumber(chord, 13))).toEqual({ tone: false, extension: false, colorTone: true });
+    });
+
+    test("Building the same chord twice gives the same result", () => {
+      const first = new Chord("Cadd9");
+      const second = new Chord("Cadd9");
+      expect(second.tones).toEqual(first.tones);
+      expect(second.scale).toEqual(first.scale);
+      expect(second.bassNote).toEqual(first.bassNote);
     });
   });
 })

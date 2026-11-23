@@ -16,6 +16,16 @@ const EXTENSIONS = ["11", "13", "5", "7", "9"];
 const OFFICIAL_MAJOR_EXTENSION_QUALITY = "maj";
 const MAJOR_EXTENSION_QUALITIES = [OFFICIAL_MAJOR_EXTENSION_QUALITY, "Maj", "M", "Δ"];
 
+const ADDITION_SEPARATOR = "add";
+const ADDITIONS_AFTER_ADD = ["2", "4", "6", "9", "11", "13"];
+// We are considering C2 Cadd2 where some charts mean Csus2
+const ADDITIONS_STANDARD = ["2", "6"];
+// maps to what is its dependency
+const ADDITIONS_AFTER_SLASH: Record<string, string> = {
+  "9": "6"
+};
+
+
 type ChordPartMeaning = "root_letter"
   | "accidental"
   | "minor_quality"
@@ -23,7 +33,9 @@ type ChordPartMeaning = "root_letter"
   | "bass_letter"
   | "bass_accidental"
   | "extension"
-  | "major_seventh_marker";
+  | "major_seventh_marker"
+  | "addition"
+  | "addition_separator";
 
 export interface ChordPart {
   part: string;
@@ -68,7 +80,7 @@ export function interpretChord(chord: string): ChordPart[] {
     if (extensionPart) {
       if (count(interpreted, "extension") > 0) {
         throw new Error(CHORD_VALIDATION_ERROR);
-      }
+      }  
       interpreted.push(...extensionPart.chordParts);
       i += extensionPart.skipChars;
       continue;
@@ -81,7 +93,6 @@ export function interpretChord(chord: string): ChordPart[] {
           || count(interpreted, "extension") > 0) {
         throw new Error(CHORD_VALIDATION_ERROR);
       }
-      // Fallback to official symbols (simplify it)
       interpreted.push(...majorSeventhMarkerPart.chordParts);
 
       i += majorSeventhMarkerPart.skipChars;
@@ -97,9 +108,15 @@ export function interpretChord(chord: string): ChordPart[] {
           || count(interpreted, "major_seventh_marker") > 0) {
         throw new Error(CHORD_VALIDATION_ERROR);
       }
-      // Fallback to official symbols (simplify it)
       interpreted.push(...minorPart.chordParts);
       i += minorPart.skipChars;
+      continue;
+    }
+
+    const addition = checkAddition(chord.substring(i), interpreted);
+    if (addition) {
+      interpreted.push(...addition.chordParts);
+      i += addition.skipChars;
       continue;
     }
 
@@ -139,12 +156,12 @@ function checkMajorSeventhMarkerPart(substring: string): ChordPartFind | undefin
   if (substring[0] === "(") {
     let toSkip = 1;
     const afterParenthesis = substring.substring(1);
-    const majorSeventhnMaker = getSymbolIfNext(afterParenthesis, MAJOR_EXTENSION_QUALITIES);
+    const majorSeventhMaker = getSymbolIfNext(afterParenthesis, MAJOR_EXTENSION_QUALITIES);
 
-    toSkip += majorSeventhnMaker.length;
-    const afterMajorExtensionMaker = afterParenthesis.substring(majorSeventhnMaker.length);
+    toSkip += majorSeventhMaker.length;
+    const afterMajorExtensionMaker = afterParenthesis.substring(majorSeventhMaker.length);
     const extensionMarker = checkExtension(afterMajorExtensionMaker) || { chordParts: [], skipChars: -1};
-    if (!majorSeventhnMaker) {
+    if (!majorSeventhMaker) {
       throw new Error(CHORD_VALIDATION_ERROR);
     }
 
@@ -168,6 +185,51 @@ function checkMajorSeventhMarkerPart(substring: string): ChordPartFind | undefin
   if (majorExtensionMaker) {
     return { chordParts: [{ part: OFFICIAL_MAJOR_EXTENSION_QUALITY, meaning: "major_seventh_marker" }], skipChars: majorExtensionMaker.length - 1 };
   }
+}
+
+function checkAddition(substring: string, parts: ChordPart[]): ChordPartFind | undefined {
+  const part: ChordPartFind = { chordParts: [], skipChars: 0};
+  let possibleAdditions = ADDITIONS_STANDARD;
+
+  const hasAddSep = substring.startsWith(ADDITION_SEPARATOR);
+  if (hasAddSep) {
+    part.chordParts.push({part: ADDITION_SEPARATOR, meaning: 'addition_separator' });
+    part.skipChars += ADDITION_SEPARATOR.length;
+    possibleAdditions = ADDITIONS_AFTER_ADD;
+  }
+
+  const hasSlashSep = substring.startsWith(SLASH_SEPARATOR);
+  if (hasSlashSep) {
+    part.chordParts.push({part: SLASH_SEPARATOR, meaning: 'addition_separator' });
+    part.skipChars += SLASH_SEPARATOR.length;
+    possibleAdditions = Object.keys(ADDITIONS_AFTER_SLASH);
+  }
+
+  const afterAddition = substring.substring(part.skipChars);
+
+  const addition = getSymbolIfNext(afterAddition, possibleAdditions);
+  if (addition) {
+    if (hasSlashSep && parts[parts.length - 1].part !== ADDITIONS_AFTER_SLASH[addition]) {
+      // The sequence is not right, e.g before /9 must come 6
+      throw new Error(CHORD_VALIDATION_ERROR);
+    }
+
+    part.chordParts.push({ part: addition, meaning: "addition" });
+    part.skipChars += addition.length;
+  } else if (hasAddSep) {
+    // if it has sep it must have an addition
+    throw new Error(CHORD_VALIDATION_ERROR);
+  } else if (hasSlashSep) {
+    // It can still be just a bass, so we remove the slash
+    part.chordParts = [];
+  }
+
+  if (part.chordParts.length > 0) {
+    part.skipChars -= 1;
+    return part;
+  }
+
+  return;
 }
 
 function getSymbolIfNext(substring: string, symbols: string[]): string {

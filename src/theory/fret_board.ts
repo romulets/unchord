@@ -11,7 +11,7 @@ interface FretBoardProps {
   chord?: Chord;
 }
 
-export type PositionRole = "root" | "bass" | "tone" | "extension" | "tension"; 
+export type PositionRole = "root" | "bass" | "tone" | "extension" | "color-tone"; 
 export interface FretPosition {
   pitchClass: number;
   spelledNote?: string;
@@ -74,6 +74,10 @@ export class FretBoard {
 
         if (tone.extension) {
           roles.push("extension");
+        }
+
+        if (tone.colorTone) {
+          roles.push("color-tone");
         }
       }
 

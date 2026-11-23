@@ -20,7 +20,12 @@ const ACCIDENTAL_WEIGHT = {
   [SHARP_ACC]: 1
 }
 
-export function getPitchClass(note: string) {
+export interface PitchClass {
+  letterIndex: number,
+  pitchClass: number
+}
+
+export function getPitchClass(note: string): PitchClass {
   const letterIndex = NOTE_LETTERS.indexOf(note[0]);
   if (letterIndex === -1) {
     throw new Error(`Invalid note: ${note}`);

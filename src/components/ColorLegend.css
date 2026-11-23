@@ -41,8 +41,8 @@
   background-color: var(--root-color);
 }
 
-.color-legend .swatch.extension {
-  background-color: var(--extension-color);
+.color-legend .swatch.color-tone {
+  background-color: var(--color-tone-color);
 }
 
 .color-legend .swatch.bass {
@@ -59,7 +59,7 @@
   outline: 2px solid var(--bass-color);
 }
 
-.color-legend .swatch.tone.extension {
-  background-color: var(--tone-color);
-  outline: 2px solid var(--extension-color);
+.color-legend .swatch.color-tone.bass {
+  background-color: var(--color-tone-color);
+  outline: 2px solid var(--bass-color);
 }

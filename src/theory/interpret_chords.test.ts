@@ -264,7 +264,94 @@ describe("interpretChords", () => {
         { part: "7", meaning: "extension" }
       ]);
     });
-  })
+  });
+
+  describe("additions", () => {
+     it("C2", () => {
+      expect(interpretChord("C2")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "2", meaning: "addition" }
+      ]);
+    });
+
+    it("E6", () => {
+      expect(interpretChord("E6")).toEqual([
+        { part: "E", meaning: "root_letter" },
+        { part: "6", meaning: "addition" }
+      ]);
+    });
+
+    it("Badd2", () => {
+      expect(interpretChord("Badd2")).toEqual([
+        { part: "B", meaning: "root_letter" },
+        { part: "add", meaning: "addition_separator" },
+        { part: "2", meaning: "addition" },
+      ]);
+    });
+
+    it("C2add9", () => {
+      expect(interpretChord("C2add9")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "2", meaning: "addition" },
+        { part: "add", meaning: "addition_separator" },
+        { part: "9", meaning: "addition" },
+      ]);
+    });
+
+    it("Cadd9", () => {
+      expect(interpretChord("Cadd9")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "add", meaning: "addition_separator" },
+        { part: "9", meaning: "addition" },
+      ]);
+    });
+
+    it("Cadd11 (11 is not read as 1)", () => {
+      expect(interpretChord("Cadd11")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "add", meaning: "addition_separator" },
+        { part: "11", meaning: "addition" },
+      ]);
+    });
+
+    it("Cmadd9", () => {
+      expect(interpretChord("Cmadd9")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "min", meaning: "minor_quality" },
+        { part: "add", meaning: "addition_separator" },
+        { part: "9", meaning: "addition" },
+      ]);
+    });
+
+    it("C7add13", () => {
+      expect(interpretChord("C7add13")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "7", meaning: "extension" },
+        { part: "add", meaning: "addition_separator" },
+        { part: "13", meaning: "addition" },
+      ]);
+    });
+
+    it("C6/9/E (addition slash before bass slash)", () => {
+      expect(interpretChord("C6/9/E")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "6", meaning: "addition" },
+        { part: "/", meaning: "addition_separator" },
+        { part: "9", meaning: "addition" },
+        { part: "/", meaning: "slash" },
+        { part: "E", meaning: "bass_letter" },
+      ]);
+    });
+
+    it("C6/9", () => {
+      expect(interpretChord("C6/9")).toEqual([
+        { part: "C", meaning: "root_letter" },
+        { part: "6", meaning: "addition" },
+        { part: "/", meaning: "addition_separator" },
+        { part: "9", meaning: "addition" },
+      ]);
+    });
+  });
 
   describe("errors", () => {
     it("empty string", () => {
@@ -296,6 +383,26 @@ describe("interpretChords", () => {
     it("Inverse extensions", () => {
       expect(() => interpretChord("C7m")).toThrow();
       expect(() => interpretChord("C7maj")).toThrow();
+    });
+
+    it("Invalid addition", () => {
+      expect(() => interpretChord("Cadd7")).toThrow();
+      expect(() => interpretChord("C6/7")).toThrow();
+      expect(() => interpretChord("Cadd5")).toThrow();
+    });
+
+    it("Addition separator without addition", () => {
+      expect(() => interpretChord("Cadd")).toThrow();
+      expect(() => interpretChord("Caddx")).toThrow();
+    });
+
+    it("Slash addition without a 6 before it", () => {
+      expect(() => interpretChord("C/9")).toThrow();
+      expect(() => interpretChord("C9/9")).toThrow();
+    });
+
+    it("C4 is ambiguous (usually Csus4)", () => {
+      expect(() => interpretChord("C4")).toThrow();
     });
   });
 });

@@ -11,7 +11,7 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
       <ol className="scale-board">
         <li>Chord: <b>{chord?.chordSymbol}</b></li>
         <li className={getChordRootChordClasses(chord)}>Root: <b>{chord?.rootNote?.spelledNote}</b></li>
-        <li className={getBassChordClasses(chord)}>
+        <li className={getTonesClasses(chord?.bassNote, chord)}>
           Bass: <b>{chord?.bassNote?.spelledNote}</b>
           {getBassExplanation(chord)}
         </li>
@@ -22,7 +22,7 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
         {chord?.scale.map((note, index) => (
           <li key={index} className={getTonesClasses(note, chord)}>{note.spelledNote}</li>
         ))}
-        {chord?.extensions?.map((note, index) => (
+        {chord?.outsideScale?.map((note, index) => (
           <li key={`extension-${index}`} className={getTonesClasses(note, chord)}>{note.spelledNote}</li>
         ))}
       </ol>
@@ -31,6 +31,10 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
         {chord?.scale.map((note, index) => (
           <li key={index} className={getTonesClasses(note, chord)}>{note.role}</li>
         ))}
+
+         {chord?.outsideScale?.map((note, index) => ( note.role &&
+          <li key={`extension-${index}`} className={getTonesClasses(note, chord)}>{note.role}</li>
+        ))}
       </ol>
       <ol className="scale-board">
         <li>Intervals:</li>
@@ -38,7 +42,7 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
           <li key={index} className={getTonesClasses(note, chord)}>{getIntervalStr(note)}</li>
         ))}
 
-        {chord?.extensions?.map((note, index) => (
+        {chord?.outsideScale?.map((note, index) => (
           <li key={`extension-${index}`} className={getTonesClasses(note, chord)}>{getIntervalStr(note)}</li>
         ))}
       </ol>
@@ -49,6 +53,8 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
 function convertIntervalDegree(n: number) {
   if (n == 1) {
     return "unison";
+  } else if (n === 8) { 
+    return "octave";
   }
 
   return convertDegree(n);
@@ -82,25 +88,6 @@ const getChordRootChordClasses = (chord?: Chord) => {
   return className.join(' ');
 }
 
-const getBassChordClasses = (chord?: Chord) => {
-  if (!chord) return '';
-
-  const className = ['bass'];
-  if (isBassRoot(chord)) {
-    className.push('root');
-  }
-
-  if (isBassTone(chord)) {
-    className.push('tone');
-  }
-
-  return className.join(' ');
-}
-
-const isBassTone = (chord?: Chord) => {
-  return chord?.tones.some(tone => tone.spelledNote === chord.bassNote.spelledNote);
-}
-
 const getIntervalStr = (note: RelativeNote) => {
   return `${note.intervalFromRoot.quality} ${convertIntervalDegree(note.intervalFromRoot.number)}`;
 }
@@ -108,7 +95,7 @@ const getIntervalStr = (note: RelativeNote) => {
 const getBassExplanation = (chord?: Chord) => {
   if (!chord || isBassRoot(chord)) return null;
 
-  if (!isBassTone(chord)) {
+  if (chord?.bassNote.tone) {
     return (
       <span className="explanation">({getIntervalStr(chord.bassNote)})</span>
     )
@@ -119,26 +106,35 @@ const getBassExplanation = (chord?: Chord) => {
   }
 }
 
-const getTonesClasses = (note: RelativeNote, chord?: Chord) => {
-  if (!chord) return '';
+const getTonesClasses = (note?: RelativeNote, chord?: Chord) => {
+  if (!chord || !note) return '';
 
   const className = [];
   if (note.tone) {
     className.push('tone');
 
-    if (chord.bassNote.pitchClass === note.pitchClass) {
-      className.push('bass');
-    }
-
-    if (chord.rootNote.pitchClass === note.pitchClass) {
+    if (sameNoteInChord(chord.rootNote, note)) {
       className.push('root');
     }
+  }
+
+  if (sameNoteInChord(chord.bassNote, note)) {
+    className.push('bass');
   }
 
   if (note.extension) {
     className.push('extension');
   }
 
+  if (note.colorTone) {
+    className.push('color-tone');
+  }
+
   return className.join(' ');
+}
+
+
+function sameNoteInChord({intervalFromRoot: { number: n1, quality: q1 }}: RelativeNote, {intervalFromRoot: { number: n2, quality: q2 }}: RelativeNote) {
+  return n1 === n2 && q1 === q2;
 }
 
