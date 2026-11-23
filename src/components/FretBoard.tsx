@@ -17,7 +17,7 @@ export function FretBoard({ chord }: FretBoardProps) {
   const [maskedTuning, setMaskedTuning] = useState<string[]>(actualTuning);
 
   const handleTuning = (stringIndex: number, value: string) => {
-    const newTuning = [...actualTuning];
+    const newTuning = [...maskedTuning];
     newTuning[stringIndex] = value;
     setMaskedTuning(newTuning);
 

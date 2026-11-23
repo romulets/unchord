@@ -11,7 +11,7 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
       <ol className="scale-board">
         <li>Chord: <b>{chord?.chordSymbol}</b></li>
         <li className={getChordRootChordClasses(chord)}>Root: <b>{chord?.rootNote?.spelledNote}</b></li>
-        <li className={getTonesClasses(chord?.bassNote, chord)}>
+        <li className={getNoteClasses(chord?.bassNote, chord)}>
           Bass: <b>{chord?.bassNote?.spelledNote}</b>
           {getBassExplanation(chord)}
         </li>
@@ -20,30 +20,30 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
       <ol className="scale-board">
         <li>Scale:</li>
         {chord?.scale.map((note, index) => (
-          <li key={index} className={getTonesClasses(note, chord)}>{note.spelledNote}</li>
+          <li key={index} className={getNoteClasses(note, chord)}>{note.spelledNote}</li>
         ))}
         {chord?.outsideScale?.map((note, index) => (
-          <li key={`extension-${index}`} className={getTonesClasses(note, chord)}>{note.spelledNote}</li>
+          <li key={`extension-${index}`} className={getNoteClasses(note, chord)}>{note.spelledNote}</li>
         ))}
       </ol>
       <ol className="scale-board">
         <li>Role:</li>
         {chord?.scale.map((note, index) => (
-          <li key={index} className={getTonesClasses(note, chord)}>{note.role}</li>
+          <li key={index} className={getNoteClasses(note, chord)}>{note.role}</li>
         ))}
 
          {chord?.outsideScale?.map((note, index) => ( note.role &&
-          <li key={`extension-${index}`} className={getTonesClasses(note, chord)}>{note.role}</li>
+          <li key={`extension-${index}`} className={getNoteClasses(note, chord)}>{note.role}</li>
         ))}
       </ol>
       <ol className="scale-board">
         <li>Intervals:</li>
         {chord?.scale.map((note, index) => (
-          <li key={index} className={getTonesClasses(note, chord)}>{getIntervalStr(note)}</li>
+          <li key={index} className={getNoteClasses(note, chord)}>{getIntervalStr(note)}</li>
         ))}
 
         {chord?.outsideScale?.map((note, index) => (
-          <li key={`extension-${index}`} className={getTonesClasses(note, chord)}>{getIntervalStr(note)}</li>
+          <li key={`extension-${index}`} className={getNoteClasses(note, chord)}>{getIntervalStr(note)}</li>
         ))}
       </ol>
     </>
@@ -106,7 +106,7 @@ const getBassExplanation = (chord?: Chord) => {
   }
 }
 
-const getTonesClasses = (note?: RelativeNote, chord?: Chord) => {
+const getNoteClasses = (note?: RelativeNote, chord?: Chord) => {
   if (!chord || !note) return '';
 
   const className = [];

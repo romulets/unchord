@@ -84,7 +84,7 @@ export default class Chord {
   readonly rootNote: ScaleRelativeNote;
   readonly bassNote: RelativeNote;
   readonly outsideScale?: RelativeNote[];
-  readonly tones: RelativeNote[];
+  readonly notes: RelativeNote[];
 
   readonly quality: ChordQuality;
   readonly scale: ScaleRelativeNote[];
@@ -95,12 +95,12 @@ export default class Chord {
     const { quality, bass, root, parts } = this.interpretChord();
     this.parts = parts;
     this.quality = quality;
-    const { scale, outsideScale, rootNote, bassNote, tones } = this.buildNotes(SCALES_BY_CHORD_QUALITY[this.quality], parts, root, bass);
+    const { scale, outsideScale, rootNote, bassNote, notes } = this.buildNotes(SCALES_BY_CHORD_QUALITY[this.quality], parts, root, bass);
     this.scale = scale;
     this.outsideScale = outsideScale
     this.rootNote = rootNote;
     this.bassNote = bassNote;
-    this.tones = tones;
+    this.notes = notes;
     this.inversion = this.buildInversion();
   }
 
@@ -116,15 +116,15 @@ export default class Chord {
     this.validateOutsideScale(rawOutsideScale);
     
     const { scale, outsideScale } = this.mergeDuplicatedNotes(rawScale, rawOutsideScale);    
-    const tones = this.buildTones(scale, outsideScale);
-    const newBass = tones.find(n => sameNormalizedNoteInChord(bassNote, n));
+    const notes = this.buildChordNotes(scale, outsideScale);
+    const newBass = notes.find(n => sameNormalizedNoteInChord(bassNote, n));
     // override bass with all the correct flags
     bassNote = newBass ? newBass : bassNote;
 
     return { 
       scale,
       outsideScale,
-      tones,
+      notes,
       rootNote,
       bassNote
     };
@@ -171,7 +171,7 @@ export default class Chord {
         return true;
       }
 
-      // in place putting tones;
+      // in place, copy the flags of the outside note onto the scale note
       inScale.tone = outNote.tone;
       inScale.extension = outNote.extension;
       inScale.colorTone = outNote.colorTone;
@@ -357,13 +357,13 @@ export default class Chord {
   }
 
 
-  public buildTones(scale: RelativeNote[], outsideScale: RelativeNote[]): RelativeNote[] {
-    const tones = scale.filter(n => n.tone || n.colorTone);
+  public buildChordNotes(scale: RelativeNote[], outsideScale: RelativeNote[]): RelativeNote[] {
+    const notes = scale.filter(n => n.tone || n.colorTone);
     if (!outsideScale) {
-      return tones;
+      return notes;
     }
 
-    return [...tones, ...outsideScale];
+    return [...notes, ...outsideScale];
   }
 
   private buildInversion(): Inversion | undefined {
@@ -371,7 +371,7 @@ export default class Chord {
       return undefined;
     }
 
-    const bassDegree = this.tones.find(sd => sd.spelledNote === this.bassNote.spelledNote)?.intervalFromRoot.number;
+    const bassDegree = this.notes.find(sd => sd.spelledNote === this.bassNote.spelledNote)?.intervalFromRoot.number;
     switch (bassDegree) {
       case 3:
         return { degree: 1 };

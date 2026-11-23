@@ -25,7 +25,7 @@ export class FretBoard {
 
   constructor({ tuning = STANDARD_TUNING, chord }: FretBoardProps) {
     if (!validateTuning(tuning).every(Boolean)) {
-      throw new Error(`Invalid note in tuning: ${tuning.concat(", ")}`);
+      throw new Error(`Invalid note in tuning: ${tuning.join(", ")}`);
     }
     
     this.tuning = tuning;
@@ -46,8 +46,8 @@ export class FretBoard {
   private buildString(openString: string, chord?: Chord): FretPosition[] {
     const { pitchClass: openStringPitchClass } = getPitchClass(openString);
 
-    const pitchClassIndex = chord?.tones
-      .map(tone => ({ [tone.pitchClass]: tone }))
+    const pitchClassIndex = chord?.notes
+      .map(note => ({ [note.pitchClass]: note }))
       .reduce((acc, incoming) => ({ ...acc, ...incoming }), {});
 
     const frets: FretPosition[] = [];
@@ -67,16 +67,16 @@ export class FretBoard {
       }
 
       if (pitchClassIndex && pitchClassIndex[pitchClass]) {
-        const tone = pitchClassIndex[pitchClass];
-        if (tone.tone) {
+        const note = pitchClassIndex[pitchClass];
+        if (note.tone) {
           roles.push("tone");
         }
 
-        if (tone.extension) {
+        if (note.extension) {
           roles.push("extension");
         }
 
-        if (tone.colorTone) {
+        if (note.colorTone) {
           roles.push("color-tone");
         }
       }

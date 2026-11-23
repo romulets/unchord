@@ -15,7 +15,7 @@ const flags = (note: RelativeNote | undefined) => ({
   colorTone: !!note?.colorTone,
 });
 
-const toneByNumber = (chord: Chord, number: number) => chord.tones.find(t => t.intervalFromRoot.number === number);
+const noteByNumber = (chord: Chord, number: number) => chord.notes.find(t => t.intervalFromRoot.number === number);
 
 describe("Chord scale generation", () => {
 
@@ -25,7 +25,7 @@ describe("Chord scale generation", () => {
       expect(chord.quality).toBe("major");
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"));
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"));
-      expect(chord.tones).toMatchObject([n("C", 1, "perfect"), n("E", 3, "major"), n("G", 5, "perfect")]);
+      expect(chord.notes).toMatchObject([n("C", 1, "perfect"), n("E", 3, "major"), n("G", 5, "perfect")]);
       expect(chord.scale).toEqual([
         {
           degree: 1,
@@ -98,7 +98,7 @@ describe("Chord scale generation", () => {
       expect(chord.quality).toBe("major");
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"));
       expect(chord.bassNote).toMatchObject(n("C##", 1, "doubly augmented"));
-      expect(chord.tones).toMatchObject([n("C", 1, "perfect"), n("E", 3, "major"), n("G", 5, "perfect")]);
+      expect(chord.notes).toMatchObject([n("C", 1, "perfect"), n("E", 3, "major"), n("G", 5, "perfect")]);
     });
 
     test("Cb/E#", () => {
@@ -106,7 +106,7 @@ describe("Chord scale generation", () => {
       expect(chord.quality).toBe("major");
       expect(chord.rootNote).toMatchObject(n("Cb", 1, "perfect"));
       expect(chord.bassNote).toMatchObject(n("E#", 3, "doubly augmented"));
-      expect(chord.tones).toMatchObject([n("Cb", 1, "perfect"), n("Eb", 3, "major"), n("Gb", 5, "perfect")]);
+      expect(chord.notes).toMatchObject([n("Cb", 1, "perfect"), n("Eb", 3, "major"), n("Gb", 5, "perfect")]);
     });
 
     test("C/Bb", () => {
@@ -370,7 +370,7 @@ describe("Chord scale generation", () => {
       expect(chord.quality).toBe("minor");
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"));
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"));
-      expect(chord.tones).toMatchObject([n("C", 1, "perfect"), n("Eb", 3, "minor"), n("G", 5, "perfect")]);
+      expect(chord.notes).toMatchObject([n("C", 1, "perfect"), n("Eb", 3, "minor"), n("G", 5, "perfect")]);
       expect(chord.scale).toEqual([
         {
           degree: 1,
@@ -666,7 +666,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("C7")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
@@ -678,7 +678,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("C9")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
@@ -691,7 +691,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("C11")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
@@ -705,7 +705,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("C13")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
@@ -720,7 +720,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("Cmaj7")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
@@ -732,7 +732,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("Cm(maj7)/E")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("E", 3, "major"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("Eb", 3, "minor"),
         n("G", 5, "perfect"),
@@ -744,7 +744,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("F#7")
       expect(chord.rootNote).toMatchObject(n("F#", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("F#", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("F#", 1, "perfect"),
         n("A#", 3, "major"),
         n("C#", 5, "perfect"),
@@ -756,7 +756,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("Dbmaj9")
       expect(chord.rootNote).toMatchObject(n("Db", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("Db", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("Db", 1, "perfect"),
         n("F", 3, "major"),
         n("Ab", 5, "perfect"),
@@ -769,7 +769,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("B9")
       expect(chord.rootNote).toMatchObject(n("B", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("B", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("B", 1, "perfect"),
         n("D#", 3, "major"),
         n("F#", 5, "perfect"),
@@ -780,33 +780,33 @@ describe("Chord scale generation", () => {
 
     test("C7 flags: the 7th is a chord tone and an extension", () => {
       const chord = new Chord("C7");
-      expect(flags(toneByNumber(chord, 1))).toEqual({ tone: true, extension: false, colorTone: false });
-      expect(flags(toneByNumber(chord, 3))).toEqual({ tone: true, extension: false, colorTone: false });
-      expect(flags(toneByNumber(chord, 5))).toEqual({ tone: true, extension: false, colorTone: false });
-      expect(flags(toneByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
+      expect(flags(noteByNumber(chord, 1))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(noteByNumber(chord, 3))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(noteByNumber(chord, 5))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(noteByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
     });
 
     test("Cmaj7 flags: the major 7th is a chord tone and an extension", () => {
       const chord = new Chord("Cmaj7");
-      expect(flags(toneByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
+      expect(flags(noteByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
     });
 
     test("C9 flags: the 9th is an extension and a colour tone, not a chord tone", () => {
       const chord = new Chord("C9");
-      expect(flags(toneByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
-      expect(flags(toneByNumber(chord, 9))).toEqual({ tone: false, extension: true, colorTone: true });
+      expect(flags(noteByNumber(chord, 7))).toEqual({ tone: true, extension: true, colorTone: false });
+      expect(flags(noteByNumber(chord, 9))).toEqual({ tone: false, extension: true, colorTone: true });
     });
 
     test("C13 flags: 9, 11 and 13 are extensions and colour tones", () => {
       const chord = new Chord("C13");
       for (const number of [9, 11, 13]) {
-        expect(flags(toneByNumber(chord, number))).toEqual({ tone: false, extension: true, colorTone: true });
+        expect(flags(noteByNumber(chord, number))).toEqual({ tone: false, extension: true, colorTone: true });
       }
     });
 
     test("Gb13 spells with flats only", () => {
       const chord = new Chord("Gb13");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("Gb", 1, "perfect"),
         n("Bb", 3, "major"),
         n("Db", 5, "perfect"),
@@ -823,7 +823,7 @@ describe("Chord scale generation", () => {
       const chord = new Chord("C2")
       expect(chord.rootNote).toMatchObject(n("C", 1, "perfect"))
       expect(chord.bassNote).toMatchObject(n("C", 1, "perfect"))
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("D", 2, "major"),
         n("E", 3, "major"),
@@ -832,38 +832,38 @@ describe("Chord scale generation", () => {
     });
 
     test("Cadd2 is the same as C2", () => {
-      expect(new Chord("Cadd2").tones).toEqual(new Chord("C2").tones);
+      expect(new Chord("Cadd2").notes).toEqual(new Chord("C2").notes);
     });
 
     test("C2 flags: the added 2nd is a colour tone", () => {
-      expect(flags(toneByNumber(new Chord("C2"), 2))).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(noteByNumber(new Chord("C2"), 2))).toEqual({ tone: false, extension: false, colorTone: true });
     });
 
     test("Cadd4", () => {
       const chord = new Chord("Cadd4");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("F", 4, "perfect"),
         n("G", 5, "perfect"),
       ]);
-      expect(flags(toneByNumber(chord, 4))).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(noteByNumber(chord, 4))).toEqual({ tone: false, extension: false, colorTone: true });
     });
 
     test("C6", () => {
       const chord = new Chord("C6");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
         n("A", 6, "major"),
       ]);
-      expect(flags(toneByNumber(chord, 6))).toEqual({ tone: true, extension: false, colorTone: false });
+      expect(flags(noteByNumber(chord, 6))).toEqual({ tone: true, extension: false, colorTone: false });
     });
 
     test("Cm6 keeps the major 6th", () => {
       const chord = new Chord("Cm6");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("Eb", 3, "minor"),
         n("G", 5, "perfect"),
@@ -872,7 +872,7 @@ describe("Chord scale generation", () => {
     });
 
     test("E6", () => {
-      expect(new Chord("E6").tones).toMatchObject([
+      expect(new Chord("E6").notes).toMatchObject([
         n("E", 1, "perfect"),
         n("G#", 3, "major"),
         n("B", 5, "perfect"),
@@ -881,7 +881,7 @@ describe("Chord scale generation", () => {
     });
 
     test("Em6 keeps the major 6th", () => {
-      expect(new Chord("Em6").tones).toMatchObject([
+      expect(new Chord("Em6").notes).toMatchObject([
         n("E", 1, "perfect"),
         n("G", 3, "minor"),
         n("B", 5, "perfect"),
@@ -890,7 +890,7 @@ describe("Chord scale generation", () => {
     });
 
     test("A#m6 spells the major 6th as F##", () => {
-      expect(new Chord("A#m6").tones).toMatchObject([
+      expect(new Chord("A#m6").notes).toMatchObject([
         n("A#", 1, "perfect"),
         n("C#", 3, "minor"),
         n("E#", 5, "perfect"),
@@ -900,17 +900,17 @@ describe("Chord scale generation", () => {
 
     test("Cadd9 keeps the compound 9 and has no 7th", () => {
       const chord = new Chord("Cadd9");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
         n("D", 9, "major"),
       ]);
-      expect(flags(toneByNumber(chord, 9))).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(noteByNumber(chord, 9))).toEqual({ tone: false, extension: false, colorTone: true });
     });
 
     test("Cmadd9 keeps the major 9th", () => {
-      expect(new Chord("Cmadd9").tones).toMatchObject([
+      expect(new Chord("Cmadd9").notes).toMatchObject([
         n("C", 1, "perfect"),
         n("Eb", 3, "minor"),
         n("G", 5, "perfect"),
@@ -920,17 +920,17 @@ describe("Chord scale generation", () => {
 
     test("Cadd11", () => {
       const chord = new Chord("Cadd11");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
         n("F", 11, "perfect"),
       ]);
-      expect(flags(toneByNumber(chord, 11))).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(noteByNumber(chord, 11))).toEqual({ tone: false, extension: false, colorTone: true });
     });
 
     test("C6/9 keeps 6 before 9", () => {
-      expect(new Chord("C6/9").tones).toMatchObject([
+      expect(new Chord("C6/9").notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
@@ -941,20 +941,20 @@ describe("Chord scale generation", () => {
 
     test("C7add13 adds the 13 without stacking 9 and 11", () => {
       const chord = new Chord("C7add13");
-      expect(chord.tones).toMatchObject([
+      expect(chord.notes).toMatchObject([
         n("C", 1, "perfect"),
         n("E", 3, "major"),
         n("G", 5, "perfect"),
         n("Bb", 7, "minor"),
         n("A", 13, "major"),
       ]);
-      expect(flags(toneByNumber(chord, 13))).toEqual({ tone: false, extension: false, colorTone: true });
+      expect(flags(noteByNumber(chord, 13))).toEqual({ tone: false, extension: false, colorTone: true });
     });
 
     test("Building the same chord twice gives the same result", () => {
       const first = new Chord("Cadd9");
       const second = new Chord("Cadd9");
-      expect(second.tones).toEqual(first.tones);
+      expect(second.notes).toEqual(first.notes);
       expect(second.scale).toEqual(first.scale);
       expect(second.bassNote).toEqual(first.bassNote);
     });
