@@ -2,7 +2,8 @@
   display: block;
   padding: 0px;
   margin: 0px;
-  height: 40px
+  height: 40px;
+  white-space: nowrap;
 }
 
 .fret-board .fret {

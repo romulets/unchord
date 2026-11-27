@@ -38,8 +38,12 @@ function App() {
           {error && <span className="error">{error}</span>}
       </form>
       
-      <ScaleBoard chord={chord} />
-      <FretBoard chord={chord} />
+      <div className="scroll-x">
+        <ScaleBoard chord={chord} />
+      </div>
+      <div className="scroll-x">
+        <FretBoard chord={chord} />
+      </div>
       <ColorLegend />
     </> 
   )
