@@ -37,7 +37,7 @@ export function ScaleBoard({ chord }: ScaleBoardProps) {
         ))}
       </ol>
       <ol className="scale-board">
-        <li>Intervals:</li>
+        <li>Intervals:</li> 
         {chord?.scale.map((note, index) => (
           <li key={index} className={getNoteClasses(note, chord)}>{getIntervalStr(note)}</li>
         ))}
