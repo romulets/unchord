@@ -240,3 +240,20 @@ describe('major pentatonic scale', () => {
     expectToMatchDegreeAndSemitones(scale[4], 'F♯♯', 6, 9);
   });
 });
+
+describe('roman degrees', () => {
+  it('major', () => {
+    const scale = getScale(noteFromString('C'), 'major');
+    expect(scale.map(n => n.romanDegree)).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']);
+  });
+
+  it('minor pentatonic', () => {
+    const scale = getScale(noteFromString('A'), 'minor pentatonic');
+    expect(scale.map(n => n.romanDegree)).toEqual(['I', 'III', 'IV', 'V', 'VII']);
+  });
+
+  it('major pentatonic', () => {
+    const scale = getScale(noteFromString('C'), 'major pentatonic');
+    expect(scale.map(n => n.romanDegree)).toEqual(['I', 'II', 'III', 'V', 'VI']);
+  });
+});

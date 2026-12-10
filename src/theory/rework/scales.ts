@@ -2,7 +2,11 @@ import { STANDARD_FLAT_ACCIDENTAL, STANDARD_SHARP_ACCIDENTAL } from "./accidenta
 import { buildLetterRepresentation, type Accidental, type Note } from "./notes";
 import { LETTERS } from "./root";
 
-type ScaleType = 'major' | 'natural minor' | 'harmonic minor' | 'minor pentatonic' | 'major pentatonic';
+export type ScaleType = 'major' | 'natural minor' | 'harmonic minor' | 'minor pentatonic' | 'major pentatonic';
+
+export const SCALE_TYPES: readonly ScaleType[] = ['major', 'natural minor', 'harmonic minor', 'major pentatonic', 'minor pentatonic'];
+
+const ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 const MAX_SEMITONES = 12;
 
@@ -17,6 +21,7 @@ const SCALES_INTERVAL_FORMULA: Record<ScaleType, Record<number, number>> = {
 export interface ScaleNote {
   note: Note;
   scaleDegree: number;
+  romanDegree: string;
   semitonesRelativeToRoot: number;
 }
 
@@ -30,6 +35,7 @@ export function getScale(root: Note, type: ScaleType) {
     scale.push({
       note: getNoteFromSemitones(root, degree, interval),
       scaleDegree: degree,
+      romanDegree: ROMAN_DEGREES[degree - 1],
       semitonesRelativeToRoot: interval
     });
   }
