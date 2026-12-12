@@ -1,4 +1,4 @@
-import { SCALE_TYPES, type ScaleType } from "../../theory/rework";
+import { SCALE_TYPES, type ScaleType } from "../theory";
 
 interface ScalePillsProps {
   selected: ScaleType[];

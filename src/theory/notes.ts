@@ -1,65 +1,49 @@
-export const REFERENCE_INTERVAL_TABLE = {
-  "C": 0,
-  "D": 2,
-  "E": 4,
-  "F": 5,
-  "G": 7,
-  "A": 9,
-  "B": 11
+import { parseParts, type ParsedPart } from "./parser";
+import { STANDARD_FLAT_ACCIDENTAL, STANDARD_SHARP_ACCIDENTAL } from './accidentals'
+
+export type Accidental = undefined | typeof STANDARD_FLAT_ACCIDENTAL | typeof STANDARD_SHARP_ACCIDENTAL;
+
+export interface Note {
+  parts: ParsedPart[];
+  fullString: string;
+  letter: string;
+  accidentalCount: number;
+  accidental: Accidental;
 }
 
-export const NOTE_LETTERS = Object.keys(REFERENCE_INTERVAL_TABLE);
-export const LETTER_PITCH_CLASSES = Object.values(REFERENCE_INTERVAL_TABLE);
-
-type Accidental = "b" | "#";
-export const FLAT_ACC = "b";
-export const SHARP_ACC = "#"
-export const ACCIDENTALS = [FLAT_ACC, SHARP_ACC];
-const ACCIDENTAL_WEIGHT = {
-  [FLAT_ACC]: -1,
-  [SHARP_ACC]: 1
+export function noteFromString(string: string) {
+  const parts = parseParts(string);
+  return noteFromParts(parts);
 }
 
-export interface PitchClass {
-  letterIndex: number,
-  pitchClass: number
+export function noteFromParts(parts: ParsedPart[]): Note {
+  const letter = parts[0].input;
+  const { accidental, accidentalCount } = findAccidental(parts);
+  const letterRepresentation = buildLetterRepresentation(letter, accidental, accidentalCount);
+
+  return {
+    letter,
+    accidental, 
+    accidentalCount, 
+    parts,
+    fullString: letterRepresentation
+  }
 }
 
-export function getPitchClass(note: string): PitchClass {
-  const letterIndex = NOTE_LETTERS.indexOf(note[0]);
-  if (letterIndex === -1) {
-    throw new Error(`Invalid note: ${note}`);
+function findAccidental(parts: ParsedPart[]): { accidental: Accidental, accidentalCount: number } {
+  const sharps = parts.filter(p => p.function === 'sharp_accidental').length;
+  if (sharps > 0) {
+    return { accidental: STANDARD_SHARP_ACCIDENTAL, accidentalCount: sharps };
   }
-  const pitchClass = wrapPitchClass(LETTER_PITCH_CLASSES[letterIndex] + accidentalOffset(note));
-  return { letterIndex, pitchClass };
+
+  const flats = parts.filter(p => p.function === 'flat_accidental').length
+  if (flats > 0) {
+    return { accidental: STANDARD_FLAT_ACCIDENTAL, accidentalCount: flats };
+  }
+
+  return { accidental: undefined, accidentalCount: 0 };
 }
 
-export function wrapPitchClass(pitchClass: number) {
-  while (pitchClass < 0) {
-    pitchClass += 12;
-  }
-  return pitchClass % 12;
-}
-
-export function accidentalOffset(note: string) {
-  if (note.length < 2) {
-    return 0;
-  }
-
-  if (!ACCIDENTALS.includes(note[1])) {
-    return 0;
-  }
-
-  const accidental: Accidental = note[1] as Accidental;
-  let offset = ACCIDENTAL_WEIGHT[accidental];
-
-  for (let i = 2; i < note.length; i++) {
-    if (note[i] !== accidental) {
-      return offset
-    }
-
-    offset += ACCIDENTAL_WEIGHT[accidental];
-  }
-
-  return offset;
+export function buildLetterRepresentation(letter: string, accidental: string | undefined, accidentalCount: number) {
+  return letter + (accidental ? accidental.repeat(accidentalCount) : '');
 }

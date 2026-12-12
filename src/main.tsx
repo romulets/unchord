@@ -2,12 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { ReworkApp } from './components/rework/ReworkApp.tsx'
+import OldApp from './old/App.tsx'
 
-const isRework = window.location.pathname.replace(/\/+$/, '').endsWith('/rework')
+const isOld = window.location.pathname.replace(/\/+$/, '').endsWith('/old')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isRework ? <ReworkApp /> : <App />}
+    {isOld ? <OldApp /> : <App />}
   </StrictMode>,
 )

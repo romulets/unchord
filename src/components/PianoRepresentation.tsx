@@ -1,4 +1,4 @@
-import type { Chord } from "../../theory/rework";
+import type { Chord } from "../theory";
 import { topRole } from "./roles";
 
 // Piano layout (instrument rendering, not theory): three octaves starting at C.

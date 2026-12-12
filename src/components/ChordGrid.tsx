@@ -1,4 +1,4 @@
-import { getScale, type Chord } from "../../theory/rework";
+import { getScale, type Chord } from "../theory";
 import { topRole } from "./roles";
 
 const COLUMNS = 12;

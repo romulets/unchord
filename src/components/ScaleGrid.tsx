@@ -1,4 +1,4 @@
-import { getScale, type Note, type ScaleType } from "../../theory/rework";
+import { getScale, type Note, type ScaleType } from "../theory";
 
 const COLUMNS = 12;
 

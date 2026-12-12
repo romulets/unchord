@@ -1,52 +1,85 @@
-import { useState } from 'react'
-import './App.css'
-import { getChord, type Chord } from './theory';
-import { ScaleBoard } from './components/ScaleBoard';
-import { FretBoard } from './components/FretBoard';
-import { ColorLegend } from './components/ColorLegend';
+import { useState } from 'react';
+import { chordFromString, SCALE_TYPES, type Chord, type ScaleType } from './theory';
+import { Tabs, type TabId } from './components/Tabs';
+import { ScalePills } from './components/ScalePills';
+import { ScaleGrid } from './components/ScaleGrid';
+import { ChordGrid } from './components/ChordGrid';
+import { PianoRepresentation } from './components/PianoRepresentation';
+import './App.css';
 
-function App() {
-  const [chordInput, setChordInput] = useState<string>("");
+export default function App() {
+  const [input, setInput] = useState<string>('');
+  const [tab, setTab] = useState<TabId>('chord');
+  const [selected, setSelected] = useState<ScaleType[]>(['major']);
+
+  // Last chord that parsed successfully; kept when the input is cleared or invalid.
   const [chord, setChord] = useState<Chord | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  
-  const handleChordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const strChord =  e.target.value;
-    setChordInput(strChord);
-    
-    if (!strChord || strChord.trim() === "") {
-      setChord(undefined);
-      setError(undefined);
-      return;
-    }
 
-    try {
-      const newChord = getChord(e.target.value);
-      setChord(newChord);
-      setError(undefined);
-    } catch (err) {
-      setError((err as Error).message);
+  const handleInputChange = (value: string) => {
+    setInput(value);
+    const result = parse(value);
+    setError(result.error);
+    if (result.chord) {
+      setChord(result.chord);
     }
-    
+  };
+
+  // Keep rows in the canonical order from the theory API, whatever the click order was.
+  const orderedSelection = SCALE_TYPES.filter(type => selected.includes(type));
+
+  const toggle = (type: ScaleType) => {
+    setSelected(current =>
+      current.includes(type) ? current.filter(t => t !== type) : [...current, type]
+    );
   };
 
   return (
-    <>
-      <h1>Unchord</h1>
-      <form onSubmit={(e) => e.preventDefault()}>
-          <input type="text" placeholder="Enter chord" value={chordInput} onChange={(handleChordChange)} className="chord-input" />
-          {error && <span className="error">{error}</span>}
+    <main className="rw-app">
+      <h1 className="rw-title">Unchord</h1>
+      <div className="rw-toolbar">
+      <form onSubmit={e => e.preventDefault()}>
+        <input
+          type="text"
+          className="rw-input"
+          placeholder="Enter a chord"
+          value={input}
+          onChange={e => handleInputChange(e.target.value)}
+        />
+        {error && <span className="rw-error">{error}</span>}
       </form>
-      
-      <div className="scroll-x">
-        <ScaleBoard chord={chord} />
+
+      <Tabs active={tab} onChange={setTab} />
       </div>
-      <div className="scroll-x">
-        <FretBoard chord={chord} />
-      </div>
-      <ColorLegend />
-    </> 
-  )
+
+      {tab === 'chord' && chord && (
+        <div className="rw-scroll-x">
+          <ChordGrid chord={chord} />
+          <PianoRepresentation chord={chord} />
+        </div>
+      )}
+
+      {tab === 'scales' && (
+        <>
+          <ScalePills selected={selected} onToggle={toggle} />
+          {chord && (
+            <div className="rw-scroll-x">
+              <ScaleGrid root={chord.root.scaleNote.note} types={orderedSelection} />
+            </div>
+          )}
+        </>
+      )}
+    </main>
+  );
 }
 
-export default App
+function parse(input: string): { chord?: Chord; error?: string } {
+  if (input.trim() === '') {
+    return {};
+  }
+  try {
+    return { chord: chordFromString(input.trim()) };
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+}
