@@ -1,16 +1,30 @@
 import { useState } from 'react';
-import { noteFromString, SCALE_TYPES, type Note, type ScaleType } from '../../theory/rework';
+import { chordFromString, SCALE_TYPES, type Chord, type ScaleType } from '../../theory/rework';
 import { Tabs, type TabId } from './Tabs';
 import { ScalePills } from './ScalePills';
 import { ScaleGrid } from './ScaleGrid';
+import { ChordGrid } from './ChordGrid';
+import { PianoRepresentation } from './PianoRepresentation';
 import './rework.css';
 
 export function ReworkApp() {
   const [input, setInput] = useState<string>('');
-  const [tab, setTab] = useState<TabId>('scales');
+  const [tab, setTab] = useState<TabId>('chord');
   const [selected, setSelected] = useState<ScaleType[]>(['major']);
 
-  const { note, error } = parse(input);
+  // Last chord that parsed successfully; kept when the input is cleared or invalid.
+  const [chord, setChord] = useState<Chord | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>(undefined);
+
+  const handleInputChange = (value: string) => {
+    setInput(value);
+    const result = parse(value);
+    setError(result.error);
+    if (result.chord) {
+      setChord(result.chord);
+    }
+  };
+
   // Keep rows in the canonical order from the theory API, whatever the click order was.
   const orderedSelection = SCALE_TYPES.filter(type => selected.includes(type));
 
@@ -22,26 +36,35 @@ export function ReworkApp() {
 
   return (
     <main className="rw-app">
-      <h1>Unchord</h1>
+      <h1 className="rw-title">Unchord</h1>
+      <div className="rw-toolbar">
       <form onSubmit={e => e.preventDefault()}>
         <input
           type="text"
           className="rw-input"
-          placeholder="Enter a note"
+          placeholder="Enter a chord"
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={e => handleInputChange(e.target.value)}
         />
         {error && <span className="rw-error">{error}</span>}
       </form>
 
       <Tabs active={tab} onChange={setTab} />
+      </div>
+
+      {tab === 'chord' && chord && (
+        <div className="rw-scroll-x">
+          <ChordGrid chord={chord} />
+          <PianoRepresentation chord={chord} />
+        </div>
+      )}
 
       {tab === 'scales' && (
         <>
           <ScalePills selected={selected} onToggle={toggle} />
-          {note && (
+          {chord && (
             <div className="rw-scroll-x">
-              <ScaleGrid root={note} types={orderedSelection} />
+              <ScaleGrid root={chord.root.scaleNote.note} types={orderedSelection} />
             </div>
           )}
         </>
@@ -50,12 +73,12 @@ export function ReworkApp() {
   );
 }
 
-function parse(input: string): { note?: Note; error?: string } {
+function parse(input: string): { chord?: Chord; error?: string } {
   if (input.trim() === '') {
     return {};
   }
   try {
-    return { note: noteFromString(input.trim()) };
+    return { chord: chordFromString(input.trim()) };
   } catch (err) {
     return { error: (err as Error).message };
   }

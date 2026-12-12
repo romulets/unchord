@@ -1,5 +1,6 @@
 import type { ParsedPart, SubParseResponse } from "./parser";
 
+export type ACCIDENTAL = '♭' | '♯';
 export const STANDARD_FLAT_ACCIDENTAL = '♭'
 export const STANDARD_SHARP_ACCIDENTAL = '♯'
 

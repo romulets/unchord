@@ -20,7 +20,7 @@ export function ScaleGrid({ root, types }: ScaleGridProps) {
                 const entry = scale.find(n => n.semitonesRelativeToRoot === column);
                 return (
                   <li key={column} className="rw-cell">
-                    <span className="rw-degree">{entry?.romanDegree}</span>
+                    <span className="rw-degree">{entry?.scaleDegree}</span>
                     <span className={entry ? 'rw-tile filled' : 'rw-tile'}>{entry?.note.fullString}</span>
                   </li>
                 );

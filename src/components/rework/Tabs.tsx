@@ -11,9 +11,8 @@ export function Tabs({ active, onChange }: TabsProps) {
       <button
         role="tab"
         className="rw-tab"
-        aria-selected={false}
-        disabled
-        title="Not available yet"
+        aria-selected={active === 'chord'}
+        onClick={() => onChange('chord')}
       >
         Chord
       </button>
